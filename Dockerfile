@@ -4,9 +4,9 @@ FROM python:3.11-slim
 WORKDIR /app
 
 # Install system dependencies
-RUN apt-get update && apt-get install -y \
-    ping \
+RUN apt update && apt install -y --no-install-recommends \
     iputils-ping \
+    net-tools \
     && rm -rf /var/lib/apt/lists/*
 
 # Copy requirements and install Python dependencies

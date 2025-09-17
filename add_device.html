@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+
+{% block title %}Add Device - Network Monitoring{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h1><i class="fas fa-plus"></i> Add Network Device</h1>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-body">
+                <form method="POST">
+                    <div class="mb-3">
+                        <label for="name" class="form-label">Device Name *</label>
+                        <input type="text" class="form-control" id="name" name="name" required>
+                        <div class="form-text">Enter a descriptive name for the device</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="ip_address" class="form-label">IP Address *</label>
+                        <input type="text" class="form-control" id="ip_address" name="ip_address" 
+                               pattern="^(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$" 
+                               required>
+                        <div class="form-text">Enter the IP address (e.g., 192.168.1.1)</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="device_type" class="form-label">Device Type *</label>
+                        <select class="form-select" id="device_type" name="device_type" required>
+                            <option value="">Select device type...</option>
+                            <option value="router">Router</option>
+                            <option value="switch">Switch</option>
+                            <option value="firewall">Firewall</option>
+                            <option value="server">Server</option>
+                            <option value="endpoint">Endpoint</option>
+                            <option value="printer">Printer</option>
+                            <option value="access_point">Access Point</option>
+                            <option value="other">Other</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="location" class="form-label">Location</label>
+                        <input type="text" class="form-control" id="location" name="location">
+                        <div class="form-text">Physical location of the device (optional)</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="snmp_community" class="form-label">SNMP Community</label>
+                        <input type="text" class="form-control" id="snmp_community" name="snmp_community" value="public">
+                        <div class="form-text">SNMP community string for advanced monitoring (optional)</div>
+                    </div>
+
+                    <div class="d-flex justify-content-between">
+                        <a href="{{ url_for('devices') }}" class="btn btn-secondary">
+                            <i class="fas fa-times"></i> Cancel
+                        </a>
+                        <button type="submit" class="btn btn-success">
+                            <i class="fas fa-save"></i> Add Device
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-info-circle"></i> Device Types</h5>
+            </div>
+            <div class="card-body">
+                <ul class="list-unstyled">
+                    <li><strong>Router:</strong> Network routing devices</li>
+                    <li><strong>Switch:</strong> Network switching devices</li>
+                    <li><strong>Firewall:</strong> Security appliances</li>
+                    <li><strong>Server:</strong> Server systems</li>
+                    <li><strong>Endpoint:</strong> End-user devices</li>
+                    <li><strong>Printer:</strong> Network printers</li>
+                    <li><strong>Access Point:</strong> WiFi access points</li>
+                    <li><strong>Other:</strong> Other network devices</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="card mt-3">
+            <div class="card-header">
+                <h5><i class="fas fa-lightbulb"></i> Tips</h5>
+            </div>
+            <div class="card-body">
+                <ul class="small">
+                    <li>Use descriptive names to easily identify devices</li>
+                    <li>Ensure the IP address is reachable from this server</li>
+                    <li>SNMP community is used for advanced metrics collection</li>
+                    <li>Location helps with physical troubleshooting</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+
+{% block title %}Devices - Network Monitoring{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12 d-flex justify-content-between align-items-center">
+        <h1><i class="fas fa-server"></i> Network Devices</h1>
+        <a href="{{ url_for('add_device') }}" class="btn btn-success">
+            <i class="fas fa-plus"></i> Add Device
+        </a>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body">
+                {% if devices %}
+                    <div class="table-responsive">
+                        <table class="table table-striped">
+                            <thead>
+                                <tr>
+                                    <th>Name</th>
+                                    <th>IP Address</th>
+                                    <th>Type</th>
+                                    <th>Location</th>
+                                    <th>Status</th>
+                                    <th>Last Seen</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for device in devices %}
+                                <tr>
+                                    <td>
+                                        <strong>{{ device.name }}</strong>
+                                    </td>
+                                    <td>
+                                        <code>{{ device.ip_address }}</code>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-secondary">{{ device.device_type.title() }}</span>
+                                    </td>
+                                    <td>{{ device.location or '-' }}</td>
+                                    <td>
+                                        {% if device.status == 'online' %}
+                                            <span class="badge bg-success">
+                                                <i class="fas fa-check-circle"></i> Online
+                                            </span>
+                                        {% elif device.status == 'offline' %}
+                                            <span class="badge bg-danger">
+                                                <i class="fas fa-times-circle"></i> Offline
+                                            </span>
+                                        {% else %}
+                                            <span class="badge bg-warning">
+                                                <i class="fas fa-question-circle"></i> Unknown
+                                            </span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if device.last_seen %}
+                                            {{ device.last_seen.strftime('%Y-%m-%d %H:%M') }}
+                                        {% else %}
+                                            Never
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <button class="btn btn-sm btn-primary" onclick="monitorDevice({{ device.id }})">
+                                            <i class="fas fa-sync"></i> Monitor
+                                        </button>
+                                        <button class="btn btn-sm btn-info" onclick="showDeviceInfo({{ device.id }})">
+                                            <i class="fas fa-info-circle"></i> Info
+                                        </button>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="text-center py-5">
+                        <i class="fas fa-server fa-3x text-muted mb-3"></i>
+                        <h4 class="text-muted">No devices found</h4>
+                        <p class="text-muted">Add your first network device to start monitoring.</p>
+                        <a href="{{ url_for('add_device') }}" class="btn btn-success">
+                            <i class="fas fa-plus"></i> Add Device
+                        </a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function monitorDevice(deviceId) {
+    const button = event.target;
+    const originalText = button.innerHTML;
+    button.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+    button.disabled = true;
+
+    try {
+        const response = await fetch(`/api/monitor/${deviceId}`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            }
+        });
+
+        const result = await response.json();
+
+        if (response.ok && result.success) {
+            location.reload();
+        } else {
+            alert('Error monitoring device');
+        }
+    } catch (error) {
+        alert('Error monitoring device: ' + error.message);
+    } finally {
+        button.innerHTML = originalText;
+        button.disabled = false;
+    }
+}
+
+function showDeviceInfo(deviceId) {
+    // Placeholder for device info modal
+    alert('Device info functionality - to be implemented');
+}
+</script>
+{% endblock %}

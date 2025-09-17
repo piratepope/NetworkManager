@@ -1,0 +1,204 @@
+{% extends "base.html" %}
+
+{% block title %}Events - Network Monitoring{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h1><i class="fas fa-exclamation-triangle"></i> Network Events</h1>
+    </div>
+</div>
+
+<!-- Filters -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body">
+                <form method="GET" class="row g-3">
+                    <div class="col-md-4">
+                        <label for="severity" class="form-label">Severity</label>
+                        <select class="form-select" id="severity" name="severity">
+                            <option value="">All Severities</option>
+                            <option value="critical" {{ 'selected' if request.args.get('severity') == 'critical' }}>Critical</option>
+                            <option value="major" {{ 'selected' if request.args.get('severity') == 'major' }}>Major</option>
+                            <option value="minor" {{ 'selected' if request.args.get('severity') == 'minor' }}>Minor</option>
+                            <option value="warning" {{ 'selected' if request.args.get('severity') == 'warning' }}>Warning</option>
+                            <option value="info" {{ 'selected' if request.args.get('severity') == 'info' }}>Info</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label for="resolved" class="form-label">Status</label>
+                        <select class="form-select" id="resolved" name="resolved">
+                            <option value="">All Events</option>
+                            <option value="false" {{ 'selected' if request.args.get('resolved') == 'false' }}>Open</option>
+                            <option value="true" {{ 'selected' if request.args.get('resolved') == 'true' }}>Resolved</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4 d-flex align-items-end">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-filter"></i> Filter
+                        </button>
+                        <a href="{{ url_for('events') }}" class="btn btn-secondary ms-2">
+                            <i class="fas fa-times"></i> Clear
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Events Table -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body">
+                {% if events.items %}
+                    <div class="table-responsive">
+                        <table class="table table-striped">
+                            <thead>
+                                <tr>
+                                    <th>Time</th>
+                                    <th>Device</th>
+                                    <th>Type</th>
+                                    <th>Severity</th>
+                                    <th>Message</th>
+                                    <th>Source</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for event in events.items %}
+                                <tr class="{{ 'table-danger' if event.severity == 'critical' else 'table-warning' if event.severity == 'warning' else '' }}">
+                                    <td>{{ event.timestamp.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+                                    <td>
+                                        <strong>{{ event.device.name }}</strong><br>
+                                        <small class="text-muted">{{ event.device.ip_address }}</small>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-{{ 'danger' if event.event_type == 'fault' else 'warning' if event.event_type == 'warning' else 'info' }}">
+                                            {{ event.event_type.title() }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-{{ 'danger' if event.severity == 'critical' else 'warning' if event.severity in ['major', 'warning'] else 'info' }}">
+                                            {{ event.severity.title() }}
+                                        </span>
+                                    </td>
+                                    <td>{{ event.message }}</td>
+                                    <td>
+                                        <small class="text-muted">{{ event.source or '-' }}</small>
+                                    </td>
+                                    <td>
+                                        {% if event.resolved %}
+                                            <span class="badge bg-success">
+                                                <i class="fas fa-check"></i> Resolved
+                                            </span>
+                                            {% if event.resolved_at %}
+                                                <br><small class="text-muted">{{ event.resolved_at.strftime('%m/%d %H:%M') }}</small>
+                                            {% endif %}
+                                        {% elif event.acknowledged %}
+                                            <span class="badge bg-info">
+                                                <i class="fas fa-eye"></i> Acknowledged
+                                            </span>
+                                        {% else %}
+                                            <span class="badge bg-secondary">
+                                                <i class="fas fa-exclamation"></i> Open
+                                            </span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if not event.acknowledged and not event.resolved %}
+                                            <button class="btn btn-sm btn-outline-info" onclick="acknowledgeEvent({{ event.id }})">
+                                                <i class="fas fa-eye"></i> Ack
+                                            </button>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Pagination -->
+                    {% if events.pages > 1 %}
+                        <nav aria-label="Events pagination">
+                            <ul class="pagination justify-content-center">
+                                {% if events.has_prev %}
+                                    <li class="page-item">
+                                        <a class="page-link" href="{{ url_for('events', page=events.prev_num, **request.args) }}">Previous</a>
+                                    </li>
+                                {% endif %}
+
+                                {% for page_num in events.iter_pages() %}
+                                    {% if page_num %}
+                                        {% if page_num != events.page %}
+                                            <li class="page-item">
+                                                <a class="page-link" href="{{ url_for('events', page=page_num, **request.args) }}">{{ page_num }}</a>
+                                            </li>
+                                        {% else %}
+                                            <li class="page-item active">
+                                                <span class="page-link">{{ page_num }}</span>
+                                            </li>
+                                        {% endif %}
+                                    {% else %}
+                                        <li class="page-item disabled">
+                                            <span class="page-link">...</span>
+                                        </li>
+                                    {% endif %}
+                                {% endfor %}
+
+                                {% if events.has_next %}
+                                    <li class="page-item">
+                                        <a class="page-link" href="{{ url_for('events', page=events.next_num, **request.args) }}">Next</a>
+                                    </li>
+                                {% endif %}
+                            </ul>
+                        </nav>
+                    {% endif %}
+                {% else %}
+                    <div class="text-center py-5">
+                        <i class="fas fa-exclamation-triangle fa-3x text-muted mb-3"></i>
+                        <h4 class="text-muted">No events found</h4>
+                        <p class="text-muted">No events match your current filters.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function acknowledgeEvent(eventId) {
+    const button = event.target;
+    const originalText = button.innerHTML;
+    button.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+    button.disabled = true;
+
+    try {
+        const response = await fetch(`/api/events/${eventId}/acknowledge`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            }
+        });
+
+        const result = await response.json();
+
+        if (response.ok && result.success) {
+            location.reload();
+        } else {
+            alert('Error acknowledging event: ' + (result.message || 'Unknown error'));
+        }
+    } catch (error) {
+        alert('Error acknowledging event: ' + error.message);
+    } finally {
+        button.innerHTML = originalText;
+        button.disabled = false;
+    }
+}
+</script>
+{% endblock %}
